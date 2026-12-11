@@ -341,3 +341,10 @@ If behind, cut in order: analytics chart, delete-from-UI, investigating status.
   localStorage, no rate limiting, concurrent edge additions can slip past the
   cycle check, fragility groups by name so renames split counts, UTC weeks,
   no pagination); demo credentials; demo video link.
+
+  ## C10. Test runner change (11 Dec)
+Backend tests run on Vitest instead of Jest. Inside Jest's vm sandbox the MongoDB
+driver's handshake is rejected ("Missing required sub-document 'driver'"); the
+same code works in plain Node (DEVELOPMENT_LOG, Phase 1, runs D1/A/B1/B2).
+Backend dev packages: vitest replaces jest. Tests: vitest run, pool forks,
+fileParallelism false (the --runInBand equivalent). Overrides §2 and C2.
