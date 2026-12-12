@@ -4,6 +4,7 @@ const cors = require('cors');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/authRoutes');
+const serviceRoutes = require('./routes/serviceRoutes');
 
 // Builds the Express app. No listen and no DB connection here, so tests can
 // import it and drive it with supertest.
@@ -15,6 +16,7 @@ function buildApp() {
   app.use(express.json());
 
   app.use('/api/auth', authRoutes);
+  app.use('/api/services', serviceRoutes);
 
   app.use(notFound);
   app.use(errorHandler);
