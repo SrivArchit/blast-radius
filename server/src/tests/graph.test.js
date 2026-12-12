@@ -176,6 +176,46 @@ describe('computeBlastRadius(services, failedId)', () => {
   });
 });
 
+describe('robustness: data the API would never write', () => {
+  test('G19. a dependsOn id that is not among the services is skipped by both functions', () => {
+    const services = [svc('A', 'low', ['ghost', 'B']), svc('B'), svc('C', 'low', ['ghost'])];
+
+    const result = computeBlastRadius(services, 'B'); // must not throw on 'ghost'
+    expect(namesAndDepths(result)).toEqual([['A', 1]]); // A still depends on B
+    expect(result.counts).toEqual({ total: 2, critical: 0 }); // B + A, both low
+
+    expect(wouldCreateCycle(services, 'B', 'C')).toBe(false); // C reaches only the ghost
+    expect(wouldCreateCycle(services, 'B', 'A')).toBe(true); // the ghost doesn't stop A -> B
+  });
+
+  test('G20. both functions terminate on data that already contains a cycle', () => {
+    // A -> B -> C -> A is a cycle; D -> A hangs off it. A hang fails on the test timeout.
+    const services = [
+      svc('A', 'low', ['B']),
+      svc('B', 'low', ['C']),
+      svc('C', 'low', ['A']),
+      svc('D', 'low', ['A']),
+    ];
+
+    // The walk from A goes A -> B -> C -> A (already visited) and never reaches D.
+    expect(wouldCreateCycle(services, 'D', 'A')).toBe(false);
+
+    const result = computeBlastRadius(services, 'A');
+    expect(namesAndDepths(result)).toEqual([
+      ['C', 1], // C dependsOn A
+      ['D', 1], // D dependsOn A
+      ['B', 2], // B dependsOn C; B's dependent A is the failed service, not re-added
+    ]);
+    expect(result.impacted.map((s) => s.id)).not.toContain('A');
+    expect(result.counts.total).toBe(4);
+  });
+
+  test('G21. computeBlastRadius throws on an unknown failedId', () => {
+    expect(() => computeBlastRadius(DEMO, 'nope')).toThrow();
+    expect(() => computeBlastRadius([], 'A')).toThrow();
+  });
+});
+
 describe('severityFor(criticalCount)', () => {
   test('G18. 0 -> SEV3, 1 -> SEV2, 2 -> SEV1, 5 -> SEV1', () => {
     expect(severityFor(0)).toBe('SEV3'); // no critical service affected
