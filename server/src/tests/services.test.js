@@ -520,3 +520,20 @@ describe('service name length (max 60, counted after trim)', () => {
     expect(await Service.countDocuments()).toBe(0);
   });
 });
+
+describe("a deleted user's token (requireAuth checks the user still exists)", () => {
+  test('S38. GET /api/services -> 401 UNAUTHORIZED, not 200 with an empty list', async () => {
+    await make(alice, 'API');
+    await User.deleteOne({ _id: alice.userId });
+
+    expectError(await alice.list(), 401, 'UNAUTHORIZED');
+  });
+
+  test('S39. POST /api/services -> 401 UNAUTHORIZED and nothing is stored', async () => {
+    await User.deleteOne({ _id: alice.userId });
+
+    const res = await alice.create({ name: 'Orphan', criticality: 'low' });
+    expectError(res, 401, 'UNAUTHORIZED');
+    expect(await Service.countDocuments({ name: 'Orphan' })).toBe(0);
+  });
+});
