@@ -46,3 +46,10 @@ export async function removeDependency(id, depId) {
   const res = await api.delete(`/services/${id}/dependencies/${depId}`);
   return res.data;
 }
+
+// GET /api/services/:id/blast-radius -> { failed, impacted: [{ id, name, criticality, depth }],
+// counts: { total, critical }, severity }. Computed on demand, never stored (§5).
+export async function getBlastRadius(id) {
+  const res = await api.get(`/services/${id}/blast-radius`);
+  return res.data;
+}
