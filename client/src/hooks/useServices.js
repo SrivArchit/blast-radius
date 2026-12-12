@@ -13,7 +13,15 @@ import {
 // The architecture editor's data logic (C8). The API is the only source of truth:
 // every change is sent to the API first, and the graph is refetched after it,
 // whether it succeeded or failed, so the screen always shows what is stored.
-export default function useServices() {
+//
+// onGraphChange (optional) is called after every successful change that can alter a
+// blast radius: add, rename/criticality, delete, connect, disconnect. Not after a move
+// (positions do not change the result) and not after a failed call (nothing changed).
+export default function useServices({ onGraphChange } = {}) {
+  // Held in a ref so a new callback each render does not rebuild `actions`.
+  const onGraphChangeRef = useRef(onGraphChange);
+  onGraphChangeRef.current = onGraphChange;
+
   const [services, setServices] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [error, setError] = useState('');
@@ -60,17 +68,27 @@ export default function useServices() {
     [load]
   );
 
+  // A mutate that also reports a successful graph change.
+  const edit = useCallback(
+    async (call) => {
+      const ok = await mutate(call);
+      if (ok) onGraphChangeRef.current?.();
+      return ok;
+    },
+    [mutate]
+  );
+
   const actions = useMemo(
     () => ({
-      add: (fields) => mutate(() => createService(fields)),
-      update: (id, fields) => mutate(() => updateService(id, fields)),
-      remove: (id) => mutate(() => deleteService(id)),
+      add: (fields) => edit(() => createService(fields)),
+      update: (id, fields) => edit(() => updateService(id, fields)),
+      remove: (id) => edit(() => deleteService(id)),
       move: (id, position) => mutate(() => updatePosition(id, position)),
       // "sourceId dependsOn targetId"
-      connect: (sourceId, targetId) => mutate(() => addDependency(sourceId, targetId)),
-      disconnect: (id, depId) => mutate(() => removeDependency(id, depId)),
+      connect: (sourceId, targetId) => edit(() => addDependency(sourceId, targetId)),
+      disconnect: (id, depId) => edit(() => removeDependency(id, depId)),
     }),
-    [mutate]
+    [mutate, edit]
   );
 
   const selected = services.find((s) => s.id === selectedId) || null;

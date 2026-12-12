@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { CRITICALITIES } from '../api/services';
 
-// Side panel for the selected service: rename, change criticality, delete, and
-// its dependencies with a Remove button each. The parent gives it a key of
-// id + updatedAt, so the form starts again from the stored values after a save.
+// Side panel for the selected service: simulate its failure, rename, change
+// criticality, delete, and its dependencies with a Remove button each. The parent
+// gives it a key of id + updatedAt, so the form starts again from the stored values
+// after a save.
 export default function ServicePanel({
   service,
   services,
   onSave,
   onDelete,
   onRemoveDependency,
+  onSimulate,
+  simulating,
   onClose,
 }) {
   const [name, setName] = useState(service.name);
@@ -45,6 +48,10 @@ export default function ServicePanel({
           ×
         </button>
       </div>
+
+      <button type="button" disabled={simulating} onClick={() => onSimulate(service.id)}>
+        {simulating ? 'Simulating…' : 'Simulate failure'}
+      </button>
 
       <form onSubmit={handleSave} className="stack">
         <label>

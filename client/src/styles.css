@@ -346,3 +346,454 @@ button.link-button {
   padding: 3px 8px;
   font-size: 12px;
 }
+
+/* ====================================================================
+   Phase 5: navigation, simulation, incidents, postmortem, analytics
+   ==================================================================== */
+
+:root {
+  /* Simulation (override criticality colours while a simulation is shown). */
+  --sim-failed: #c62828;
+  --sim-impacted: #f2a900;
+  --sim-impacted-fill: #ffd666;
+  --ok: #2e7d32;
+}
+
+textarea {
+  font: inherit;
+  font-weight: 400;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  resize: vertical;
+}
+
+textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+}
+
+/* Secondary action: outlined, next to a primary button. */
+button.secondary {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.success-note {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.inline-error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* ---------- Header navigation ---------- */
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.main-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.main-nav a {
+  padding: 6px 12px;
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.main-nav a:hover {
+  background: var(--bg);
+}
+
+.main-nav a.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ---------- Badges ---------- */
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.sev-SEV1 {
+  color: #fff;
+  background: var(--critical);
+  border-color: var(--critical);
+}
+
+.sev-SEV2 {
+  color: var(--text);
+  background: var(--sim-impacted-fill);
+  border-color: var(--sim-impacted);
+}
+
+.sev-SEV3 {
+  color: var(--text);
+  background: #eceef1;
+  border-color: #9aa1ab;
+}
+
+.status-open {
+  color: var(--critical);
+  background: var(--critical-fill);
+  border-color: var(--critical);
+}
+
+.status-investigating {
+  color: #8a5300;
+  background: var(--medium-fill);
+  border-color: var(--medium);
+}
+
+.status-resolved {
+  color: var(--low);
+  background: var(--low-fill);
+  border-color: var(--low);
+}
+
+/* ---------- Editor: right column (service panel and/or simulation) ---------- */
+
+.right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-self: start;
+}
+
+/* .panel has align-self: start for the grid; in this column it must stay full width. */
+.right-column .panel {
+  align-self: stretch;
+}
+
+/* ---------- Simulation on the graph ---------- */
+
+.react-flow__node.service-node.sim-failed {
+  border-color: var(--sim-failed);
+  background: var(--sim-failed);
+  color: #fff;
+}
+
+.react-flow__node.service-node.sim-impacted {
+  border-color: var(--sim-impacted);
+  background: var(--sim-impacted-fill);
+}
+
+.react-flow__node.service-node.sim-faded,
+.react-flow__edge.sim-faded {
+  opacity: 0.3;
+}
+
+.sim-panel .sim-failed-name {
+  font-weight: 700;
+}
+
+.sim-counts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.sim-counts div {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.sim-counts strong {
+  display: block;
+  font-size: 20px;
+}
+
+.depth-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.depth-groups .depth-label {
+  font-weight: 700;
+}
+
+.sim-key {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.sim-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch.sim-failed {
+  border-color: var(--sim-failed);
+  background: var(--sim-failed);
+}
+
+.swatch.sim-impacted {
+  border-color: var(--sim-impacted);
+  background: var(--sim-impacted-fill);
+}
+
+.swatch.sim-faded {
+  border-color: var(--border);
+  background: var(--surface);
+  opacity: 0.5;
+}
+
+/* ---------- Pages other than the editor ---------- */
+
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.page-title h2 {
+  font-size: 20px;
+}
+
+.card h3:first-child {
+  margin-top: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------- Tables ---------- */
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.data-table th {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.data-table tbody tr:hover {
+  background: var(--bg);
+}
+
+/* ---------- Incident detail ---------- */
+
+.incident-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.incident-meta dt {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.incident-meta dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.incident-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.timeline li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--border);
+}
+
+.timeline time {
+  color: var(--muted);
+  font-size: 12px;
+  grid-column: 1 / -1;
+}
+
+.timeline-type {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.timeline-created {
+  border-left-color: var(--accent);
+}
+
+.timeline-status_change {
+  border-left-color: var(--medium);
+}
+
+.timeline-resolved {
+  border-left-color: var(--low);
+}
+
+/* ---------- Postmortem editor ---------- */
+
+.action-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.action-items li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.action-items label {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.action-items .done-text {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.action-items button {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+.add-item-row {
+  display: flex;
+  gap: 8px;
+}
+
+.add-item-row input {
+  flex: 1;
+}
+
+/* ---------- Analytics ---------- */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.stat-note {
+  color: var(--muted);
+}
+
+/* Recharts' ResponsiveContainer needs a parent with a real height. */
+.chart-box {
+  height: 320px;
+}

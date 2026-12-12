@@ -672,3 +672,147 @@ Fix (`client/src/components/ArchitectureGraph.jsx`, `handleNodesChange` only): d
 Verified by me: 12 Dec, browser checklist in Chrome (DevTools Network open) against Atlas after a fresh seed: / redirects to /login; wrong password and duplicate email show their messages; demo login shows "Signed in as demo@blastradius.dev"; six colour-coded nodes with six arrows laid out top-down; dragging sends one PATCH on drop and the position survives a reload; add, rename, criticality change and delete work; connecting Payments to a new service adds the edge; Database -> Web App shows the cycle error and no edge appears; Delete/Backspace does nothing; with the server stopped the banner says "Cannot reach the API"; logout clears the token; after a reseed, a reload sends me to /login.
 
 Changes I made to Code0's output: before approving, asked for an API base-URL fallback, a useServices hook (spec §3 hooks/ folder) and the signed-in email in the header; approved @xyflow/react 13 instead of 12 (spec amendment C11); split Code0's single auto-commit into five commits.
+
+---
+
+## 2026-12-12 — Phase 5: simulation UI, incident pages, postmortem editor, analytics dashboard (implemented, client built, server tests pass; not run in a browser; awaiting user review)
+
+**Decision / task**
+- Phase 5 planned in Code0 (Plans & Tasks); revision 2 approved by the user and run with "Run all".
+  Branch: `code0/c-users-archit-srivastava-code0-plans-blast-radius-phase-5-c`. Plan copied to
+  `docs/code0-plans/phase-5.md`.
+- Client only. **No server change**: every endpoint used (blast-radius, incidents, updates, status,
+  resolve, postmortem, analytics summary) already existed and was tested in Phases 2–3.
+- Revision 2 (user): all three new routes (`/incidents`, `/incidents/:id`, `/analytics`) go into
+  `App.jsx` in the analytics task, so every file belongs to exactly one commit. Consequence: the
+  incident pages written in task 3 were first compiled by the task 4 build.
+- Defaults approved with the plan (SPEC silent), as numbered there:
+  1. A simulation is cleared by any *successful* add, rename/criticality save, delete, connect or
+     disconnect; not by a drag (positions do not change the blast radius) and not by a failed edit.
+  2. Declare title prefilled `"<service> failure"`, editable, required, max 120; success opens the
+     new incident's page.
+  3. While simulating: failed node solid red, impacted amber, all other nodes and the edges touching
+     them at 30% opacity (overrides the criticality colours); the summary panel has a colour key.
+  4. Summary panel in the right-hand column under the service panel; the column shows while a service
+     is selected or a simulation is active.
+  5. Postmortem edits stay in the form until Save (one PUT with summary, rootCause and the whole
+     actionItems list).
+  6. Incident writes show the incident from the response; after any error the message is shown and
+     the incident is refetched (so a 409 INVALID_STATE from another tab also hides the controls).
+  7. One status toggle button ("Mark investigating" / "Mark open"); Resolve asks `window.confirm`.
+  8. Duration "1h 25m" / "45m" for resolved incidents, "Ongoing" otherwise; dates in the browser's
+     locale; chart weeks shown as the API's `YYYY-MM-DD` Monday (UTC).
+  9. Timeline in stored order (oldest first).
+  10. **Addition to SPEC §3's client layout:** `client/src/utils/format.js` (date and duration helpers).
+  11. The editor's inline error banner became `components/ErrorBanner.jsx`, reused by every page.
+- Small deviations from the plan text:
+  - Default 5 said the form shows "Saved at <time>". Built as: the card always shows "Generated <time> ·
+    last saved <time>", and the Save row shows "Saved." after a successful save and "Unsaved changes"
+    while the form differs from what was loaded.
+  - The server's length limits (title 120, update 1000, postmortem text 5000, action item 300, 50 items)
+    are exported as constants from `client/src/api/incidents.js` and used as `maxLength` on the forms.
+  - If "Simulate failure" itself fails (e.g. the service was deleted in another tab), any earlier result
+    is dropped and the message is shown in the page's error banner (there is no summary panel to put it in).
+  - `.right-column .panel { align-self: stretch }`: `.panel` has `align-self: start` for the editor grid,
+    which inside the new flex column would have shrunk the panels to their content width.
+  - `App.jsx` lists the four protected routes in one array instead of four repeated `<Route>` blocks.
+  - Chart styling follows the dataviz guidance: one series, so one colour and no legend; 4 px rounded
+    bar tops; horizontal grid only; hover tooltip ("Week of <date>: N incidents"). Colours are the
+    app's existing `--accent`, `--muted` and `--border` values (no palette validator run: single series,
+    and no approved command for it).
+
+**Files affected**
+- Modified: `client/package.json`, `client/package-lock.json` (recharts), `client/src/App.jsx`,
+  `client/src/styles.css`, `client/src/api/services.js`, `client/src/hooks/useServices.js`,
+  `client/src/components/AppHeader.jsx`, `client/src/components/ArchitectureGraph.jsx`,
+  `client/src/components/ServicePanel.jsx`, `client/src/pages/EditorPage.jsx`, `DEVELOPMENT_LOG.md`.
+- New: `client/src/api/incidents.js`, `client/src/api/analytics.js`, `client/src/utils/format.js`,
+  `client/src/hooks/useSimulation.js`, `useIncidents.js`, `useIncident.js`, `usePostmortem.js`,
+  `useAnalytics.js`, `client/src/components/ErrorBanner.jsx`, `Badges.jsx`, `SimulationPanel.jsx`,
+  `ImpactTable.jsx`, `Timeline.jsx`, `IncidentControls.jsx`, `PostmortemEditor.jsx`, `StatCard.jsx`,
+  `IncidentsPerWeekChart.jsx`, `client/src/pages/IncidentsPage.jsx`, `IncidentDetailPage.jsx`,
+  `AnalyticsPage.jsx`, `docs/code0-plans/phase-5.md`.
+- Not touched: everything under `server/` (incl. the user's `server/src/utils/graph.js`), `client/.env*`.
+
+**Packages installed** (client; SPEC §2)
+- recharts@3.11.3 (dependencies). Peer dependencies: react, react-dom, react-is (all `… || ^19.0.0`);
+  `react-is` is installed transitively and is not in `package.json`.
+- Observed: when task 2 started, `client/package.json` already listed `"recharts": "^3.11.3"`, the
+  lockfile had +346 lines, and `client/node_modules/recharts` existed — before I ran any install. I did
+  not add it and cannot say from here what installed it (same pattern as vite in Phase 4).
+- `npm --prefix client install recharts` (task 4) → "up to date, audited 103 packages in 2s … found 0
+  vulnerabilities" (Phase 4: 71 packages).
+- `npm --prefix client ls --depth=0` → @vitejs/plugin-react@6.3.1, @xyflow/react@13.1.0, axios@1.22.0,
+  react-dom@19.3.1, react-router-dom@7.18.7, react@19.3.1, recharts@3.11.3, vite@8.4.2.
+
+**Code0 prompts used**
+- "Read docs/SPEC.md (Parts A, B, C; Part C wins on conflicts) and DEVELOPMENT_LOG.md. Tell me which
+  phase we are in. Phase 5 per C1, C6, C7 and C8: simulation UI, incident pages, postmortem editor,
+  analytics dashboard. Client only unless a server change is unavoidable (explain first). Plan first and
+  wait for my approval; list every file and package. Package: recharts only (§2). Nothing else. …
+  Frontend tests stay off (C1). After implementing: run the server tests and the client build and show
+  the real output, update DEVELOPMENT_LOG.md, give the Part B report with exact git add lists per commit,
+  and a step-by-step browser checklist for the full workflow … Then stop."
+- "One change, then resubmit and I'll approve: put all of App.jsx's new routes (/incidents,
+  /incidents/:id, /analytics) in the analytics task, so every file belongs to exactly one commit and no
+  git add -p is needed. Everything else as proposed, including defaults 1-11."
+- "Run all" on the approved plan (Code0 panel).
+
+**Tests run and actual results**
+- `npm --prefix client run build` after task 1 → `✓ 116 modules transformed … index-BKrDoUW-.js 577.45 kB
+  … ✓ built in 725ms` (new API/util/component files not imported yet, so not compiled).
+- After task 2 → `✓ 121 modules transformed … index-nSUnQAHp.js 581.74 kB … ✓ built in 361ms`.
+- After task 3 → `✓ 121 modules transformed`, identical output hashes (incident pages not routed yet).
+- After task 4 →
+  ```
+  vite v8.4.2 building client environment for production...
+  ✓ 734 modules transformed.
+  dist/index.html                   0.40 kB │ gzip:   0.27 kB
+  dist/assets/index-JpzYv95L.css   25.15 kB │ gzip:   4.76 kB
+  dist/assets/index-1bP7M935.js   998.51 kB │ gzip: 309.95 kB
+  ✓ built in 644ms
+  ```
+  Same two warnings in every build: chunk > 500 kB; "use no memo" directive in react-compiler-runtime.
+  **Executed** (builds).
+- `npm --prefix server test` →
+  ```
+  Test Files  9 passed (9)
+       Tests  124 passed (124)
+  Duration  68.40s (tests 81%, import 18%)
+  ```
+  **Tested** (no server change; regression run only).
+- No frontend tests (C1). The client was **not** run in a browser in this session (no approved command
+  to start the server or the dev server), so nothing in Phase 5 is "Verified end to end".
+
+**Git note**
+- This time Code0 created one commit per task, but each commit holds the *next* task's work under the
+  previous task's name (all with trailer "code0 work 6b1d2cd7…"):
+  - `7fd9f6c` "Shared pieces + navigation" (task 50e930ae): tasks 1 **and** 2, plus recharts in
+    `package.json` / lockfile (16 files).
+  - `91eb53c` "Simulation on the editor" (task 7a39b92b): task 3's 9 files (incident hooks, components, pages).
+  - `1c71420` "Incident pages + postmortem editor" (task 6c6dd1ac): task 4's 5 files (analytics + `App.jsx`).
+  I did not run git commit. No file is in two commits. This log entry and `docs/code0-plans/phase-5.md`
+  are not in any of them (uncommitted at the time of writing).
+- To get commits whose names match their content: `git reset 5a48d0d` (keeps every change in the
+  working tree), then the per-commit `git add` lists in the phase report.
+
+**Known limitations (for the README)**
+- The client bundle is one 998 kB chunk (recharts added ~417 kB; no code splitting).
+- The simulation shows the graph at the moment it was run; editing in another tab does not clear it.
+  The incident's snapshot is computed again by the server when it is declared, so the incident page is
+  always what is stored.
+- Postmortem edits are lost if the page is left before Save (no unsaved-changes prompt).
+- The incidents list and analytics load once per visit (no auto-refresh).
+
+**Remaining issues**
+- None of class blocker, critical or major found by build or tests; the UI is unchecked in a browser.
+- Minor: bundle > 500 kB warning (now 998 kB); "use no memo" directive warning (from @xyflow/react 13).
+- Minor (from Phase 1, deferred by user): npm audit moderate warnings in server dev dependencies
+  (client install reports 0 vulnerabilities).
+- Time: Phase 5 budget 4.5h. Active time was not measured; implementation and runs ended around
+  17:12 (12 Dec, local; Code0's commits are stamped 17:08:25, 17:09:52, 17:11:13; the server test run
+  started 17:10:36), after planning and one plan revision.
+
+Verified by me: __________
+
+Changes I made to Code0's output: __________
