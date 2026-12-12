@@ -813,6 +813,129 @@ Changes I made to Code0's output: before approving, asked for an API base-URL fa
   17:12 (12 Dec, local; Code0's commits are stamped 17:08:25, 17:09:52, 17:11:13; the server test run
   started 17:10:36), after planning and one plan revision.
 
+
+Verified by me: 12 Dec, full workflow in the browser against Atlas after a fresh seed (Verified end to end): logged in as the demo user; simulated Database (SEV1, 5 total, 3 critical, depths 1/1/2/3, Stripe API faded); declared "Stripe API failure" from a Stripe API simulation (SEV2, 3 impacted at depths 1/2/3); added an update and toggled the status; resolved it after 16 minutes; the postmortem was generated with the root's criticality, and my edits saved and survived a reload; analytics then showed MTTR 47 min ((95+40+60+25+16)/5), Database as most fragile (tied 2-2 with Stripe API, tie broken alphabetically), 1 open / 5 resolved, weekly bars 1/2/3.
+
+
+Changes I made to Code0's output: before approving, moved all new routes into the analytics commit so no file spans two commits; re-split Code0's auto-commits, which carried each task's work under the previous task's name, into five correctly labelled commits.
+
+---
+
+## 2026-12-13 — Phase 6: visual polish, readable UTC postmortem times, CI, README (implemented, server tests pass, client built; not run in a browser; CI not yet run; awaiting user review)
+
+**Tool**
+- Phase 6 was done with **Claude Code** (VS Code extension), not Code0. Why: the Code0 allowance ran out
+  after Phase 5 (README links `docs/screenshots/code0-limit.png`, supplied by the user).
+- The same SPEC Part B rules applied: plan first and wait for approval, no git commit/push by the tool,
+  ask before installing anything. For this phase: no new packages, no new features.
+
+**Decision / task**
+- Branch `phase-6-polish`, created from `main` after fast-forwarding local `main` to `origin/main`
+  (`1033bcd`). The user made commit 0 "docs: Phase 5 verification" (`58e7ec2`) on this branch.
+- Plan approved by the user with these answers: P11 yes; page dates stay in the browser's locale (only
+  the stored postmortem summary changes); the browser check is done by the user; CI caches the
+  mongodb-memory-server binary; README limitations as a table of the 8 most important plus short bullets,
+  and "what would come next" written as plain future work.
+- 1. **Visual polish (CSS and layout only).** `client/src/styles.css` rewritten around one `:root` set of
+     tokens (spacing 4–32 px, type 12–28 px, radii, shadow, severity colours that the simulation colours
+     reuse). Every existing class name is kept. `.card` and `.panel` share one card style.
+     - Incident page in two columns (`.incident-layout`: main column plus a 440 px side column). Left:
+       meta card, impact snapshot, timeline. Right: the controls while the incident is open, the
+       postmortem once it is resolved.
+     - New `client/src/components/PageState.jsx` (card with optional spinner; `role="status"`, or
+       `role="alert"` for errors). Used for loading, error and empty states on the incidents list, the
+       incident page (incident and postmortem) and analytics. The editor canvas's loading message has a
+       spinner and reads "Loading services…".
+     - `CriticalityBadge` added to `Badges.jsx`, used in the impact table and the incident meta card.
+     - Bug fixed along the way: the editor legend swatches showed no criticality colours, because
+       `.swatch`'s `border` shorthand reset the `.crit-*` border colour. Now uses longhands.
+- 2. **Readable UTC times in the postmortem summary.** `formatUtcRange` in
+     `server/src/services/postmortemService.js`, e.g. "12 Dec 2026, 15:59 to 16:14 UTC". If the start
+     and end fall on different UTC days, both dates are shown. Built by hand, not with `Intl`, so the
+     stored text does not depend on the server's locale. Tests P1 and P8 updated; P11 added (a range
+     across midnight and a year end). Postmortems already stored keep their old ISO text: a postmortem
+     is generated once and never regenerated.
+- 3. **CI.** `.github/workflows/ci.yml`, runs on `push` and `pull_request`, Node 22, two jobs.
+     - `server-tests`: `npm ci`, then `npm test` in `server/`, with `actions/cache@v4` on
+       `~/.cache/mongodb-binaries` keyed on `server/package-lock.json` (the user's addition).
+     - `client-build`: `npm ci`, then `npm run build` in `client/`.
+- 4. **README** rewritten. It uses only facts from the repo, this log and the git history.
+     - The four screenshots were moved from the untracked `screenshots/` folder to `docs/screenshots/`
+       and renamed (`editor-simulation`, `incident-open`, `incident-postmortem`, `analytics`).
+     - The README notes that they predate the restyle and the UTC summary.
+- 5. This entry.
+
+**Files affected**
+- Modified: `server/src/services/postmortemService.js`, `server/src/tests/postmortem.test.js`,
+  `client/src/styles.css`, `client/src/components/Badges.jsx`, `client/src/components/ImpactTable.jsx`,
+  `client/src/pages/IncidentDetailPage.jsx`, `IncidentsPage.jsx`, `AnalyticsPage.jsx`, `EditorPage.jsx`,
+  `README.md`, `DEVELOPMENT_LOG.md`.
+- New: `client/src/components/PageState.jsx`, `.github/workflows/ci.yml`, `docs/screenshots/` (four
+  moved screenshots; `code0-limit.png` from the user).
+- Not touched: `package.json` / lockfiles, `.env*`, `server/src/utils/graph.js`, every other server file.
+
+**Packages installed**
+- None.
+
+**Claude Code prompts used**
+- "Read docs/SPEC.md (Parts A, B, C; Part C wins) and DEVELOPMENT_LOG.md; tell me which phase. … Part B
+  still applies: never run git commit or push; ask before installing anything. No new packages, no new
+  features." Five items followed:
+  1. Visual polish (CSS and layout only; two-column incident page; loading and empty states).
+  2. Postmortem summary in readable UTC (server change; update P1, P8).
+  3. CI with two jobs on Node 22.
+  4. README with the listed sections.
+  5. This log entry. "After implementing: run server tests and client build, show real output, give the
+     Part B report with exact git add lists per commit, then stop."
+- The assessment email's requirements, used for the README's "At a glance" table, plus: "I filled the
+  Phase 5 'Verified by me' and 'Changes I made' lines (816, 818) myself. Don't edit them. Include
+  DEVELOPMENT_LOG.md and docs/code0-plans/phase-5.md in a first commit 'docs: Phase 5 verification'."
+- Plan approval: the answers listed under Decision, the developer's note below (word for word), and
+  "Start."
+- "Commit 0 is done (check git log). code0-limit.png is now in docs/screenshots/; link it in the
+  'Development with Code0' section. I have NOT retaken incident-postmortem.png yet; keep the README note
+  that it shows the old summary format for now. Add the Phase 6 log entry."
+
+**Tests run and actual results**
+- `npm --prefix server test` (13 Dec, started 01:46:58 local) →
+  ```
+        Tests  125 passed (125)
+     Duration  86.50s (tests 73%, import 26%, transform 1%)
+  ```
+  An earlier run in this phase, right after the change: `Test Files 9 passed (9)`, `Tests 125 passed
+  (125)`, Duration 38.86s. That is 124 before Phase 6, plus P11. **Tested** (server change).
+- `npm --prefix client run build` →
+  ```
+  vite v8.4.2 building client environment for production...
+  ✓ 735 modules transformed.
+  dist/index.html                   0.40 kB │ gzip:   0.27 kB
+  dist/assets/index-BSDsjmuZ.css   26.81 kB │ gzip:   5.05 kB
+  dist/assets/index-Bl8SfJTs.js   999.35 kB │ gzip: 310.17 kB
+  ✓ built in 883ms
+  ```
+  Same two warnings as Phase 5: chunk > 500 kB, and the "use no memo" directive in
+  react-compiler-runtime. **Executed** (build).
+- Not run in a browser by Claude Code; the user does the browser check. CI has not run yet (the branch
+  is not pushed).
+
+**Known limitations (for the README)**
+- Postmortems generated before Phase 6 keep the old ISO times in their summary.
+- `docs/screenshots/incident-postmortem.png` still shows the old summary format (the user will retake it).
+
+**Remaining issues**
+- `docs/screenshots/code0-limit.png` is linked in the README but was **not on disk** when this entry
+  was written (13 Dec, ~01:48 local). It must be saved in `docs/screenshots/` before the README commit,
+  or the link breaks.
+- CI is unproven until its first run on GitHub. That run will show whether `npm ci`, the
+  mongodb-memory-server download and the cache work on the Ubuntu runner with Node 22.
+- Minor: bundle 999 kB (> 500 kB warning); "use no memo" directive warning (from @xyflow/react 13).
+- Minor (from Phase 1, deferred by the user): npm audit moderate warnings in server dev dependencies.
+- Time: Phase 6 budget 4h. Active time was not measured.
+
+Developer's note: across Phases 1-6 I also used Claude (chat, outside Code0) to plan each phase, draft and review my Code0 prompts, review each pushed branch, draft graph.js (Phase 2) and help word parts of this log. Code0 did the implementation for Phases 1-5; Claude Code did Phase 6 after the Code0 allowance ran out.
+
+
 Verified by me: __________
 
-Changes I made to Code0's output: __________
+
+Changes I made to Claude Code's output: __________

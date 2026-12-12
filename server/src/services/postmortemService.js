@@ -13,6 +13,21 @@ function formatDuration(ms) {
   return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
 }
 
+// Built by hand, not with Intl, so the stored text never depends on the server's locale.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad = (n) => String(n).padStart(2, '0');
+const utcDate = (d) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+const utcTime = (d) => `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+
+// "2 Mar 2026, 09:00 to 10:25 UTC"; across midnight (UTC) both dates are written:
+// "2 Mar 2026, 23:50 UTC to 3 Mar 2026, 00:20 UTC".
+function formatUtcRange(start, end) {
+  if (utcDate(start) === utcDate(end)) {
+    return `${utcDate(start)}, ${utcTime(start)} to ${utcTime(end)} UTC`;
+  }
+  return `${utcDate(start)}, ${utcTime(start)} UTC to ${utcDate(end)}, ${utcTime(end)} UTC`;
+}
+
 // Built from stored data only: title, severity, root (with its criticality, so the
 // severity can be explained), duration, impacted and critical counts, impacted names,
 // timeline length. The critical count is over the impacted services; the root's own
@@ -31,7 +46,7 @@ function buildSummary(incident) {
   return [
     `${incident.title} (${incident.severity}).`,
     `Root service: ${incident.rootServiceName} (${incident.rootServiceCriticality}).`,
-    `Duration: ${duration} (${incident.startedAt.toISOString()} to ${incident.resolvedAt.toISOString()}).`,
+    `Duration: ${duration} (${formatUtcRange(incident.startedAt, incident.resolvedAt)}).`,
     impactedSentence,
     `Timeline: ${incident.timeline.length} entries.`,
   ].join(' ');
@@ -99,4 +114,10 @@ async function updatePostmortem(owner, incidentId, { summary, rootCause, actionI
   return toPublicPostmortem(updated);
 }
 
-module.exports = { buildSummary, formatDuration, getOrCreatePostmortem, updatePostmortem };
+module.exports = {
+  buildSummary,
+  formatDuration,
+  formatUtcRange,
+  getOrCreatePostmortem,
+  updatePostmortem,
+};

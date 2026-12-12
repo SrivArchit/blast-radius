@@ -64,7 +64,7 @@ describe('GET /api/incidents/:id/postmortem', () => {
         incident: id,
         summary:
           'Checkout down (SEV1). Root service: Database (critical). Duration: 1h 25m ' +
-          '(2026-03-02T09:00:00.000Z to 2026-03-02T10:25:00.000Z). Impacted services: 4 ' +
+          '(2 Mar 2026, 09:00 to 10:25 UTC). Impacted services: 4 ' +
           '(2 critical): Auth Service, Payments, API Gateway, Web App. Timeline: 3 entries.',
         rootCause: '',
         actionItems: [],
@@ -193,7 +193,25 @@ describe('summary, ownership and ids', () => {
     expect(res.status).toBe(200);
     expect(res.body.postmortem.summary).toBe(
       'Bad deploy (SEV3). Root service: Web App (low). Duration: 45m ' +
-        '(2026-03-02T09:00:00.000Z to 2026-03-02T09:45:00.000Z). Impacted services: none. ' +
+        '(2 Mar 2026, 09:00 to 09:45 UTC). Impacted services: none. ' +
+        'Timeline: 2 entries.'
+    );
+  });
+
+  test('P11. incident across midnight (UTC) -> both dates in the summary', () => {
+    const summary = postmortemService.buildSummary({
+      title: 'Late failover',
+      severity: 'SEV3',
+      rootServiceName: 'Web App',
+      rootServiceCriticality: 'low',
+      impactSnapshot: [],
+      timeline: [{}, {}],
+      startedAt: new Date('2026-12-31T23:50:00.000Z'),
+      resolvedAt: new Date('2027-01-01T00:20:00.000Z'),
+    });
+    expect(summary).toBe(
+      'Late failover (SEV3). Root service: Web App (low). Duration: 30m ' +
+        '(31 Dec 2026, 23:50 UTC to 1 Jan 2027, 00:20 UTC). Impacted services: none. ' +
         'Timeline: 2 entries.'
     );
   });

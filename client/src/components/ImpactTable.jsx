@@ -1,3 +1,5 @@
+import { CriticalityBadge } from './Badges';
+
 // The incident's impact snapshot: the impacted services as they were when it was
 // declared (stored copy, never the live graph). Already sorted by depth, then name.
 export default function ImpactTable({ snapshot }) {
@@ -18,7 +20,9 @@ export default function ImpactTable({ snapshot }) {
         {snapshot.map((s) => (
           <tr key={s.serviceId}>
             <td>{s.name}</td>
-            <td>{s.criticality}</td>
+            <td>
+              <CriticalityBadge criticality={s.criticality} />
+            </td>
             <td>{s.depth}</td>
           </tr>
         ))}
