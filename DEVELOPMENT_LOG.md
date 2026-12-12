@@ -813,6 +813,8 @@ Changes I made to Code0's output: before approving, asked for an API base-URL fa
   17:12 (12 Dec, local; Code0's commits are stamped 17:08:25, 17:09:52, 17:11:13; the server test run
   started 17:10:36), after planning and one plan revision.
 
-Verified by me: __________
 
-Changes I made to Code0's output: __________
+Verified by me: 12 Dec, full workflow in the browser against Atlas after a fresh seed (Verified end to end): logged in as the demo user; simulated Database (SEV1, 5 total, 3 critical, depths 1/1/2/3, Stripe API faded); declared "Stripe API failure" from a Stripe API simulation (SEV2, 3 impacted at depths 1/2/3); added an update and toggled the status; resolved it after 16 minutes; the postmortem was generated with the root's criticality, and my edits saved and survived a reload; analytics then showed MTTR 47 min ((95+40+60+25+16)/5), Database as most fragile (tied 2-2 with Stripe API, tie broken alphabetically), 1 open / 5 resolved, weekly bars 1/2/3.
+
+
+Changes I made to Code0's output: before approving, moved all new routes into the analytics commit so no file spans two commits; re-split Code0's auto-commits, which carried each task's work under the previous task's name, into five correctly labelled commits.
