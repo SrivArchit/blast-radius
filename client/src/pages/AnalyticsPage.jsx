@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import AppHeader from '../components/AppHeader';
 import ErrorBanner from '../components/ErrorBanner';
+import PageState from '../components/PageState';
 import StatCard from '../components/StatCard';
 import IncidentsPerWeekChart from '../components/IncidentsPerWeekChart';
 import useAnalytics from '../hooks/useAnalytics';
@@ -19,7 +20,10 @@ export default function AnalyticsPage() {
           <h2>Analytics</h2>
         </div>
 
-        {loading && <p className="muted">Loading…</p>}
+        {loading && <PageState loading>Loading analytics…</PageState>}
+        {!loading && !summary && error && (
+          <PageState error>Analytics could not be loaded.</PageState>
+        )}
 
         {summary && (
           <>
@@ -52,10 +56,12 @@ export default function AnalyticsPage() {
             <section className="card section">
               <h3>Incidents per week</h3>
               {summary.incidentsPerWeek.length === 0 ? (
-                <p className="muted">
-                  No incidents yet. Simulate a failure on the <Link to="/">Architecture</Link> page
-                  and declare one.
-                </p>
+                <div className="page-state">
+                  <span>
+                    No incidents yet. Simulate a failure on the <Link to="/">Architecture</Link>{' '}
+                    page and declare one.
+                  </span>
+                </div>
               ) : (
                 <IncidentsPerWeekChart data={summary.incidentsPerWeek} />
               )}

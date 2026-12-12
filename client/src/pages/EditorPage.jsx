@@ -62,11 +62,15 @@ export default function EditorPage() {
 
         <section className="graph-canvas">
           {loading ? (
-            <p className="canvas-message">Loading…</p>
+            <p className="canvas-message" role="status">
+              <span className="spinner" aria-hidden="true" /> Loading services…
+            </p>
           ) : (
             <>
               {services.length === 0 && (
-                <p className="canvas-message">No services yet. Add one on the left.</p>
+                <p className="canvas-message" role="status">
+                  No services yet. Add one on the left.
+                </p>
               )}
               <ArchitectureGraph
                 services={services}

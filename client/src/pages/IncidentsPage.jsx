@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import AppHeader from '../components/AppHeader';
 import ErrorBanner from '../components/ErrorBanner';
+import PageState from '../components/PageState';
 import { SeverityBadge, StatusBadge } from '../components/Badges';
 import useIncidents from '../hooks/useIncidents';
 import { formatDateTime } from '../utils/format';
@@ -19,17 +20,21 @@ export default function IncidentsPage() {
           <h2>Incidents</h2>
         </div>
 
-        <section className="card">
-          {loading ? (
-            <p className="muted">Loading…</p>
-          ) : incidents.length === 0 ? (
-            !error && (
-              <p className="muted">
-                No incidents yet. Simulate a failure on the <Link to="/">Architecture</Link> page
-                and declare one.
-              </p>
-            )
+        {loading ? (
+          <PageState loading>Loading incidents…</PageState>
+        ) : incidents.length === 0 ? (
+          error ? (
+            <PageState error>Incidents could not be loaded.</PageState>
           ) : (
+            <PageState>
+              <strong>No incidents yet</strong>
+              <span>
+                Simulate a failure on the <Link to="/">Architecture</Link> page and declare one.
+              </span>
+            </PageState>
+          )
+        ) : (
+          <section className="card">
             <table className="data-table">
               <thead>
                 <tr>
@@ -58,8 +63,8 @@ export default function IncidentsPage() {
                 ))}
               </tbody>
             </table>
-          )}
-        </section>
+          </section>
+        )}
       </main>
     </div>
   );

@@ -1,7 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
 import AppHeader from '../components/AppHeader';
 import ErrorBanner from '../components/ErrorBanner';
-import { SeverityBadge, StatusBadge } from '../components/Badges';
+import PageState from '../components/PageState';
+import { CriticalityBadge, SeverityBadge, StatusBadge } from '../components/Badges';
 import ImpactTable from '../components/ImpactTable';
 import Timeline from '../components/Timeline';
 import IncidentControls from '../components/IncidentControls';
@@ -27,15 +28,13 @@ export default function IncidentDetailPage() {
       <main className="page">
         <Link to="/incidents">← All incidents</Link>
 
-        {loading && <p className="muted">Loading…</p>}
+        {loading && <PageState loading>Loading incident…</PageState>}
 
         {!loading && !incident && (
-          <section className="card section">
-            <p className="inline-error" role="alert">
-              {error || 'Incident not found'}
-            </p>
+          <PageState error>
+            <span>{error || 'Incident not found'}</span>
             <Link to="/incidents">Back to incidents</Link>
-          </section>
+          </PageState>
         )}
 
         {incident && (
@@ -46,67 +45,75 @@ export default function IncidentDetailPage() {
               <StatusBadge status={incident.status} />
             </div>
 
-            <section className="card">
-              <dl className="incident-meta">
-                <div>
-                  <dt>Root service</dt>
-                  <dd>
-                    {incident.rootServiceName} ({incident.rootServiceCriticality})
-                  </dd>
-                </div>
-                <div>
-                  <dt>Severity</dt>
-                  <dd>{incident.severity}</dd>
-                </div>
-                <div>
-                  <dt>Status</dt>
-                  <dd>{incident.status}</dd>
-                </div>
-                <div>
-                  <dt>Started</dt>
-                  <dd>{formatDateTime(incident.startedAt)}</dd>
-                </div>
-                <div>
-                  <dt>Resolved</dt>
-                  <dd>{formatDateTime(incident.resolvedAt)}</dd>
-                </div>
-                <div>
-                  <dt>Duration</dt>
-                  <dd>
-                    {resolved ? formatDuration(incident.startedAt, incident.resolvedAt) : 'Ongoing'}
-                  </dd>
-                </div>
-              </dl>
-            </section>
+            <div className="incident-layout">
+              <div className="incident-main">
+                <section className="card">
+                  <dl className="incident-meta">
+                    <div>
+                      <dt>Root service</dt>
+                      <dd>
+                        {incident.rootServiceName}
+                        <CriticalityBadge criticality={incident.rootServiceCriticality} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Severity</dt>
+                      <dd>
+                        <SeverityBadge severity={incident.severity} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Status</dt>
+                      <dd>
+                        <StatusBadge status={incident.status} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Started</dt>
+                      <dd>{formatDateTime(incident.startedAt)}</dd>
+                    </div>
+                    <div>
+                      <dt>Resolved</dt>
+                      <dd>{formatDateTime(incident.resolvedAt)}</dd>
+                    </div>
+                    <div>
+                      <dt>Duration</dt>
+                      <dd>
+                        {resolved ? formatDuration(incident.startedAt, incident.resolvedAt) : 'Ongoing'}
+                      </dd>
+                    </div>
+                  </dl>
+                </section>
 
-            {!resolved && <IncidentControls incident={incident} busy={busy} actions={actions} />}
+                <section className="card section">
+                  <h3>Impact snapshot ({incident.impactSnapshot.length} impacted)</h3>
+                  <ImpactTable snapshot={incident.impactSnapshot} />
+                </section>
 
-            {resolved && pm.loading && <p className="muted">Loading postmortem…</p>}
-            {resolved && !pm.postmortem && pm.error && (
-              <p className="inline-error" role="alert">
-                {pm.error}
-              </p>
-            )}
-            {resolved && pm.postmortem && (
-              <PostmortemEditor
-                key={pm.postmortem.updatedAt}
-                postmortem={pm.postmortem}
-                saving={pm.saving}
-                justSaved={pm.justSaved}
-                error={pm.error}
-                onSave={pm.save}
-              />
-            )}
+                <section className="card section">
+                  <h3>Timeline</h3>
+                  <Timeline entries={incident.timeline} />
+                </section>
+              </div>
 
-            <div className="incident-columns">
-              <section className="card section">
-                <h3>Impact snapshot ({incident.impactSnapshot.length} impacted)</h3>
-                <ImpactTable snapshot={incident.impactSnapshot} />
-              </section>
-              <section className="card section">
-                <h3>Timeline</h3>
-                <Timeline entries={incident.timeline} />
-              </section>
+              <div className="incident-side">
+                {!resolved && <IncidentControls incident={incident} busy={busy} actions={actions} />}
+
+                {resolved && pm.loading && <PageState loading>Loading postmortem…</PageState>}
+                {resolved && !pm.loading && !pm.postmortem && pm.error && (
+                  <PageState error>{pm.error}</PageState>
+                )}
+                {resolved && pm.postmortem && (
+                  <PostmortemEditor
+                    key={pm.postmortem.updatedAt}
+                    postmortem={pm.postmortem}
+                    saving={pm.saving}
+                    justSaved={pm.justSaved}
+                    error={pm.error}
+                    onSave={pm.save}
+                  />
+                )}
+              </div>
             </div>
           </>
         )}
