@@ -3,15 +3,28 @@ const AppError = require('../utils/AppError');
 
 const JWT_ERRORS = ['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError'];
 
+// Client-facing messages for body-parser (express.json) error types.
+const BODY_ERROR_MESSAGES = {
+  'entity.parse.failed': 'Malformed JSON body',
+  'entity.too.large': 'Request body too large',
+};
+
 // Maps any thrown error to { status, code, message, details }.
 function toErrorResponse(err) {
   if (err instanceof AppError) {
     return { status: err.status, code: err.code, message: err.message, details: err.details };
   }
 
-  // express.json() could not parse the request body.
-  if (err.type === 'entity.parse.failed') {
-    return { status: 400, code: 'VALIDATION_ERROR', message: 'Malformed JSON body', details: [] };
+  // express.json() rejected the request body: malformed JSON (400), too large (413),
+  // unsupported charset or encoding (415), ... body-parser errors carry a string `type`
+  // and an HTTP status. Any 4xx keeps its status; a 5xx falls through to 500.
+  if (typeof err.type === 'string' && err.status >= 400 && err.status < 500) {
+    return {
+      status: err.status,
+      code: 'VALIDATION_ERROR',
+      message: BODY_ERROR_MESSAGES[err.type] || 'Invalid request body',
+      details: [],
+    };
   }
 
   // A value that cannot be cast, e.g. a bad ObjectId.

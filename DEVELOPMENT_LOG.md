@@ -211,3 +211,105 @@ Code0 prompt used:
 Verified by me: 12 Dec, Postman against Atlas. Register returned 201 with the email lowercased; GET /api/auth/me with the token returned 200; an empty-body register returned 400 VALIDATION_ERROR with email and password details. In Atlas the users document has a lowercase email, a passwordHash starting with $2, and no password field.
 
 Changes I made to Code0's output: declined running on Node 20 and upgraded to Node 26 (nvm); declined pinning MongoDB 8.0 and asked for Atlas-first and outside-Jest diagnostics instead; approved the switch from Jest to Vitest only after a bare Jest test reproduced the failure; had tests 18-19 moved to their own file with no database; regrouped the suggested commits so server.js lands with app.js; fixed server/.env myself (placeholder host, then a reset database-user password; the "bad auth" failures were the password, not a stale environment variable).
+
+---
+
+## 2026-12-12 — Phase 2: Phase 1 follow-ups, services, dependencies, blast radius, seed (implemented and tested; awaiting user review)
+
+**Decision / task**
+- Phase 2 planned in Code0 (Plans & Tasks); revision 2 approved by the user (added: S34 another
+  user's service -> 404 on blast-radius; delete order fixed as delete-then-$pull, recorded as a known
+  limitation; seed positions top-down). Branch: `code0/c-users-archit-srivastava-code0-plans-blast-radius-phase-2-s`.
+- Five Phase 1 review follow-ups first:
+  1. errorHandler: any body-parser error with a 4xx status (string `err.type`) keeps that status
+     with code VALIDATION_ERROR (was: only `entity.parse.failed`; a 200 KB body gave 500).
+  2. Test for an expired token on GET /api/auth/me.
+  3. `server/.env.example`: database name `blast_radius`.
+  4. `vitest.config.mjs`: testTimeout 15000, hookTimeout 300000.
+  5. `.gitignore`: `.code0/`.
+- `server/src/utils/graph.js` is written by the user. It was not present when the plan was written
+  and was present when the work started; I did not write or edit it. I drafted its unit tests
+  (G1–G18) from SPEC §5, §7 and C5; every expected value is for the user to verify.
+- Defaults chosen in the plan where §6 is silent (approved with it): responses `{ services }` /
+  `{ service }`, 201 on create, 204 with no body on delete; POST accepts name, criticality and
+  optional position, not dependsOn; PUT accepts name and/or criticality (at least one); removing a
+  dependency that is not there -> 404; names case-sensitive; list sorted by name; seed in
+  `server/scripts/`.
+- Deviation from the plan text: test 25 builds its ValidationError with `await doc.validate()`
+  instead of `validateSync()`, because Mongoose 9 printed a deprecation warning for `validateSync()`.
+
+**Files affected**
+- Modified: `.gitignore`, `server/.env.example`, `server/vitest.config.mjs`, `server/package.json`
+  (`seed` script), `server/src/app.js` (mount `/api/services`), `server/src/middleware/errorHandler.js`,
+  `server/src/tests/app.test.js` (+21, 22), `server/src/tests/auth.test.js` (+23), `DEVELOPMENT_LOG.md`.
+- New: `server/src/models/Service.js`, `server/src/services/serviceService.js`,
+  `server/src/controllers/serviceController.js`, `server/src/routes/serviceRoutes.js`,
+  `server/scripts/seed.js`, `server/src/tests/errorHandler.test.js` (24, 25),
+  `server/src/tests/graph.test.js` (G1–G18), `server/src/tests/services.test.js` (S1–S34).
+- User's file, not touched by me: `server/src/utils/graph.js`.
+- Packages: none added.
+
+**Code0 prompts used**
+- "Read docs/SPEC.md (Parts A, B, C; Part C wins on conflicts) and DEVELOPMENT_LOG.md. Tell me which
+  phase we are in. Phase 2 per C1, C4, C5 and §7. Plan first and wait for my approval; list every
+  file, package and test case. Start with five Phase 1 follow-ups from review … Then Phase 2 …"
+- "Before I approve, three small additions to the plan: 1. Confirm GET /api/services/:id/blast-radius
+  is in it, with tests for the three §7 fixtures and for another user's service -> 404. 2. Delete
+  order: delete the service first, then $pull … Record this as a known limitation (no transaction).
+  3. Seed: give the six services positions laid out top-down per C7 …"
+- "Run all" on the approved plan (Code0 panel).
+
+**Tests run and actual results** (all `npm --prefix server …`, Vitest 5.1.2, mongodb-memory-server)
+- `test -- src/tests/app.test.js src/tests/auth.test.js` → `Test Files 2 passed (2)  Tests 23 passed (23)`. **Tested.**
+- `test -- src/tests/errorHandler.test.js` → `Test Files 1 passed (1)  Tests 2 passed (2)`, first run
+  with Mongoose's `validateSync()` deprecation warning; after switching to `validate()`, same result
+  with no warning. **Tested.**
+- `test -- src/tests/graph.test.js` → `Test Files 1 passed (1)  Tests 18 passed (18)`. **Tested**
+  (expected values not yet verified by the user).
+- `test` (full suite, after the service API) → `Test Files 5 passed (5)  Tests 77 passed (77)  Duration 30.04s`.
+- `test` (final run) → `Test Files 5 passed (5)  Tests 77 passed (77)  Duration 24.70s`. **Tested.**
+- No test failed in any run.
+
+**Seed against Atlas** (`npm --prefix server run seed`)
+- Run 1:
+  ```
+  [seed] Connected (host: ac-pq7g4q7-shard-00-00.dypccf0.mongodb.net)
+  [seed] Created 6 services and 6 dependencies
+  [seed] Demo login: demo@blastradius.dev / demo12345
+  ```
+- Run 2 (idempotency):
+  ```
+  [seed] Connected (host: ac-pq7g4q7-shard-00-02.dypccf0.mongodb.net)
+  [seed] Removed the previous demo user and 6 service(s)
+  [seed] Created 6 services and 6 dependencies
+  [seed] Demo login: demo@blastradius.dev / demo12345
+  ```
+  **Executed** against Atlas. I did not inspect the seeded documents in Atlas, and did not call the
+  API against Atlas (no running server in this session), so the services API is not
+  "Verified end to end" (there is no client yet either).
+
+**Git note**
+- After the tasks were marked complete, Code0 created commit `fbf51b1` "Service API" on the branch
+  (author Archit Srivastava, trailer "code0 work 6b1ccf39…, task bacb309b"), containing all 17 Phase 2
+  files including `server/src/utils/graph.js`. I did not run git commit. This log update is not in it.
+
+**Known limitations (for the README)**
+- Delete cascade is two writes with no transaction: the service is deleted first, then its id is
+  `$pull`ed from the owner's other services. If the second write fails, dangling ids remain in
+  `dependsOn`; graph.js skips ids it cannot find, and the service layer's `toGraphServices` drops them
+  too. They would still appear in GET /api/services `dependsOn` arrays.
+- Concurrent edge additions can slip past the cycle check (two requests each pass the check before
+  either writes). `$addToSet` prevents concurrent duplicates only.
+
+**Remaining issues**
+- None of class blocker, critical or major found.
+- Minor (from Phase 1, deferred by user): npm audit moderate warnings in dev dependencies.
+- Time: Phase 2 budget 3.5h. Active time was not measured; implementation and runs took place
+  10:21–10:26 (12 Dec, local) after planning and two plan revisions.
+
+
+graph.js (server/src/utils/graph.js): drafted with Claude from SPEC C5, outside Code0; checked by me against the §7 fixtures and edge cases (dangling ids, cyclic data, self-dependency, unknown id).
+
+Verified by me: 12 Dec, Postman against Atlas as the seeded demo user. Login returned 200; GET /api/services returned the six §7 services with the expected links, criticalities and top-down positions; blast radius on Database returned SEV1 with Auth Service and Payments at depth 1, API Gateway at depth 2 and Web App at depth 3 (total 5, critical 3); adding "Database dependsOn Web App" returned 400 CYCLE_DETECTED. Checked graph tests G1-G18 against C5 and the §7 fixtures.
+
+Changes I made to Code0's output: before approving the plan I added three requirements (blast-radius tests including another user's service -> 404; delete the service first, then $pull its id, recorded as a known limitation; seed positions laid out top-down); split Code0's single auto-commit "Service API" into seven commits; G1-G18: no expected values changed.

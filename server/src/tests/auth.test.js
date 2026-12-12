@@ -157,6 +157,15 @@ describe('GET /api/auth/me', () => {
     await User.deleteOne({ _id: body.user.id });
     expectError(await me(`Bearer ${body.token}`), 401, 'UNAUTHORIZED');
   });
+
+  test('23. expired token (right secret, exp 60 s ago) -> 401 UNAUTHORIZED', async () => {
+    const { body } = await register();
+    const expired = jwt.sign(
+      { sub: body.user.id, exp: Math.floor(Date.now() / 1000) - 60 },
+      process.env.JWT_SECRET
+    );
+    expectError(await me(`Bearer ${expired}`), 401, 'UNAUTHORIZED');
+  });
 });
 
 describe('unexpected errors', () => {
