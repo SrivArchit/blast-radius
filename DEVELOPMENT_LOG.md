@@ -465,3 +465,210 @@ Changes I made to Code0's output: before approving the plan I added three requir
 Verified by me: 12 Dec, Postman against Atlas as the demo user after a fresh seed. GET /api/analytics/summary returned mttrMinutes 55, most fragile Database (2), totals 1 open / 0 investigating / 4 resolved; GET /api/incidents returned 5 incidents, newest first; GET postmortem on a resolved Database incident twice returned the same id, with "Root service: Database (critical)" in the summary; POST update on a resolved incident returned 409 INVALID_STATE; re-running the seed removed 1 postmortem. Checked G19-G21 expected values by hand.
 
 Changes I made to Code0's output: before approving, added rootServiceCriticality to Incident (immutable) and to the postmortem summary so every severity can be explained; split Code0's single auto-commit into six commits; G19-G21: no expected values changed.
+
+---
+
+## 2026-12-12 — Phase 4: requireAuth follow-up, client scaffold, auth pages, protected route, architecture editor (implemented, tested on the server, built on the client; awaiting user review)
+
+**Decision / task**
+- Phase 4 planned in Code0 (Plans & Tasks); revision 2 approved by the user and run with "Run all".
+  Branch: `code0/c-users-archit-srivastava-code0-plans-blast-radius-phase-4-c`. Plan copied to
+  `docs/code0-plans/phase-4.md`.
+- Backend follow-up from the user's Phase 3 verification: `requireAuth` now checks that the token's
+  user still exists (`User.exists`) and answers 401 UNAUTHORIZED otherwise. Before, a deleted user's
+  token (e.g. the demo user's after a reseed) got 200 with empty data and could create services
+  owned by nobody. Applies to every protected route (services, incidents, analytics, `/auth/me`).
+- Client written by hand in `client/` (no `create-vite`): Vite + React (JavaScript), one axios
+  instance, login/register pages, protected `/`, architecture editor (C8), one plain CSS file.
+- Revision 2 changes (user): `VITE_API_URL` falls back to `http://localhost:4000/api`; editor data
+  logic in `src/hooks/useServices.js`; header shows "Signed in as <email>" from `GET /api/auth/me`
+  (new `AppHeader.jsx`).
+- Defaults approved with the plan (SPEC silent): S38–S39 live in `services.test.js`; 401 redirect is
+  a full page load to `/login` (login/register 401s are shown on the form instead); one Save button
+  for name + criticality; delete asks `window.confirm`; a new node is placed right of the rightmost
+  node (`maxX + 220, y 0`).
+- **Deviation from SPEC C8 — approved by the user (12 Dec, after the phase report): keep
+  `@xyflow/react` 13.1.0; the user adds the SPEC amendment.** C8 says `@xyflow/react` v12; npm installed
+  **13.1.0** (latest). I had no approved command to pin v12. Every API C8 and the plan use is present
+  in 13.1.0's type definitions (named `ReactFlow`, `@xyflow/react/dist/style.css`, `useNodesState`,
+  `MarkerType`, `Background`, `Controls`, `deleteKeyCode: KeyCode | null`,
+  `OnNodeDrag = (event, node, nodes)`, `OnConnect = (connection)`), and the build passes. Nothing is
+  verified in a browser yet.
+- Small deviations from the plan text:
+  - `CRITICALITIES` is exported from `src/api/services.js` (shared by the panel, the add form and the
+    legend) instead of repeating the list three times.
+  - `onNodeDragStop` saves every node in a multi-selection drag (its third argument) and skips nodes
+    whose position did not change.
+  - `useServices` applies only the newest load's response (a counter), so a slow older refetch cannot
+    overwrite a newer one after quick successive changes.
+  - Canvas height is `calc(100vh - 56px header - 32px padding)`, min 480px (plan said 100vh − 140px).
+  - The panel has a × close button; an empty graph shows "No services yet. Add one on the left."
+
+**Files affected**
+- Modified: `server/src/middleware/requireAuth.js`, `server/src/tests/services.test.js` (+S38, S39),
+  `DEVELOPMENT_LOG.md`.
+- New: `client/package.json`, `client/package-lock.json`, `client/vite.config.js`, `client/index.html`,
+  `client/.env.example`, `client/src/main.jsx`, `client/src/App.jsx`, `client/src/styles.css`,
+  `client/src/api/client.js`, `client/src/api/auth.js`, `client/src/api/services.js`,
+  `client/src/hooks/useServices.js`, `client/src/components/AppHeader.jsx`,
+  `client/src/components/ArchitectureGraph.jsx`, `client/src/components/ServicePanel.jsx`,
+  `client/src/components/AddServiceForm.jsx`, `client/src/components/Legend.jsx`,
+  `client/src/components/ProtectedRoute.jsx`, `client/src/components/AuthForm.jsx`,
+  `client/src/pages/EditorPage.jsx`, `client/src/pages/LoginPage.jsx`,
+  `client/src/pages/RegisterPage.jsx`, `docs/code0-plans/phase-4.md`.
+- Not committed (git-ignored): `client/node_modules/`, `client/dist/`.
+- User's file, not touched: `server/src/utils/graph.js`.
+
+**Packages installed** (client only; all from SPEC §2; `npm --prefix client ls --depth=0`)
+- dependencies: react@19.3.1, react-dom@19.3.1, react-router-dom@7.18.7, axios@1.22.0,
+  @xyflow/react@13.1.0 (see deviation above).
+- devDependencies: vite@8.4.2, @vitejs/plugin-react@6.3.1.
+- `npm --prefix client install react react-dom react-router-dom axios @xyflow/react` →
+  "added 53 packages, and audited 71 packages in 8s … found 0 vulnerabilities".
+  `npm --prefix client install -D vite @vitejs/plugin-react` → "up to date, audited 71 packages in 1s
+  … found 0 vulnerabilities". Observed: `vite` and `@vitejs/plugin-react` were already listed in
+  `client/package.json` right after the first command, before I ran the second; I did not add them by
+  hand and cannot say from here what added them.
+
+**Code0 prompts used**
+- "Read docs/SPEC.md (Parts A, B, C; Part C wins on conflicts) and DEVELOPMENT_LOG.md. Tell me which
+  phase we are in. Phase 4 per C1 and C8: the client (Vite + React, JavaScript), auth pages, protected
+  routes and the architecture editor. Plan first and wait for my approval; list every file and
+  package. First, one backend follow-up … requireAuth: after verifying the token, check the user still
+  exists … Then the client in client/ … Frontend tests stay off (C1). After implementing: run the
+  server tests and npm --prefix client run build and show the real output, update DEVELOPMENT_LOG.md,
+  give the Part B report with exact git add lists per commit, and a step-by-step browser checklist …"
+- "Three small changes, then resubmit and I'll approve: 1. api/client.js: if VITE_API_URL is unset,
+  fall back to http://localhost:4000/api … 2. Move the editor's data logic … into
+  src/hooks/useServices.js … 3. The header shows "Signed in as <email>" from GET /api/auth/me on load …"
+- "Run all" on the approved plan (Code0 panel).
+
+**Tests run and actual results**
+- `npm --prefix server test -- src/tests/services.test.js` →
+  `Test Files 1 passed (1)  Tests 39 passed (39)  Duration 37.21s`. **Tested** (S38, S39 new).
+- `npm --prefix server test` →
+  ```
+  Test Files  9 passed (9)
+       Tests  124 passed (124)
+  Duration  27.72s
+  ```
+  **Tested.**
+- `npm --prefix client run build`, run 1 → refused before building:
+  `Error: Found another Vite build process for this project (PID 25288).` I had not started another
+  build; not investigated further (no approved command for it).
+- `npm --prefix client run build`, run 2 →
+  ```
+  vite v8.4.2 building client environment for production...
+  ✓ 116 modules transformed.
+  dist/index.html                   0.39 kB │ gzip:   0.26 kB
+  dist/assets/index-Dj1EbI2_.css   19.97 kB │ gzip:   3.77 kB
+  dist/assets/index-BnJqybmJ.js   577.13 kB │ gzip: 191.95 kB
+  (!) Some chunks are larger than 500 kB after minification. …
+  [MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use no memo" in
+  "node_modules/react-compiler-runtime/dist/index.js" may not be preserved when bundling.
+  ✓ built in 192ms
+  ```
+  **Executed** (builds). Two warnings, both Minor: bundle > 500 kB (one chunk, no code splitting);
+  the directive warning comes from `react-compiler-runtime`, a dependency of @xyflow/react 13.
+- No frontend tests (C1). The client was **not** run in a browser in this session (no approved
+  command to start the server or the dev server), so nothing in Phase 4 is "Verified end to end".
+
+**Git note**
+- Code0 again created a single commit, `9a719a3` "feat(client): architecture editor" (15:51:55,
+  trailer "code0 work 6b1d18ff…, task 0604ad37"), containing all 24 code files of tasks 1–4
+  (server fix, tests and the whole client). I did not run git commit. This log entry and
+  `docs/code0-plans/phase-4.md` are not in it (uncommitted).
+- To get one commit per unit: `git reset 6e27af4` (keeps every change in the working tree), then the
+  per-commit `git add` lists in the phase report. No file spans two commits.
+
+**Known limitations (for the README)**
+- `requireAuth` reads the user on every protected request (one indexed `_id` lookup).
+- Token in localStorage (C9). The 401 redirect is a full page reload.
+- The client bundle is one 577 kB chunk (no code splitting).
+- A drag moves the node on screen before the API answers (inherent to dragging); the position is
+  saved on drop and an API error snaps it back on the refetch. Every other change appears only after
+  the API accepts it.
+
+**Remaining issues**
+- RESOLVED (decision): `@xyflow/react` 13.1.0 instead of C8's v12 — the user approved keeping 13 and
+  will write the SPEC amendment. No pin to 12; no code changed.
+
+**Follow-up: fixes from the user's browser check**
+
+Code0 prompt used:
+- "Browser check found these; fix them, rebuild, and report: 1. The React Flow canvas renders dark
+  while the rest of the app is light. Set colorMode="light" on ReactFlow (or remove any system/dark
+  setting). 2. The zoom controls (bottom-left) show as solid blue blocks without icons: the app's
+  global button styles override React Flow's control buttons. Scope the app's button styles so
+  .react-flow__controls-button keeps React Flow's look. 3. <add any step above that didn't behave as
+  described>" (item 3 arrived as the unfilled template line; nothing was done for it).
+
+1. Dark canvas (Minor). Cause: React Flow 13's stylesheet sets `color-scheme: light dark` on
+   `.react-flow` and colours everything with `light-dark()`, so the canvas follows the OS theme.
+   v13 has no `colorMode` prop (v12 had it); its replacement is `forceColorMode: 'light' | 'dark'`
+   (`index.d.ts`: "Forces a color scheme on the flow container via class name"), which adds the
+   `.light` class that sets `color-scheme: light`. Fix: `forceColorMode="light"` on `<ReactFlow>` in
+   `client/src/components/ArchitectureGraph.jsx`.
+2. Blue control buttons without icons (Minor). Cause: React Flow's CSS is inside `@layer xyflow`, and
+   unlayered rules beat layered ones regardless of specificity, so the app's global `button { … }`
+   replaced the controls' background, border and padding. Fix: in `client/src/styles.css` the base
+   button rules now target `button:not(.react-flow__controls-button)` (and its `:disabled`).
+   `button.danger`, `button.link-button` and `.dep-list button` are unchanged; they come later with
+   equal or higher specificity, so they still win.
+- `npm --prefix client run build` →
+  ```
+  vite v8.4.2 building client environment for production...
+  ✓ 116 modules transformed.
+  dist/index.html                   0.39 kB │ gzip:   0.26 kB
+  dist/assets/index-CREF3stH.css   20.04 kB │ gzip:   3.78 kB
+  dist/assets/index-P1rT8WKl.js   577.15 kB │ gzip: 191.96 kB
+  ✓ built in 1.38s
+  ```
+  Same two warnings as before (chunk > 500 kB; "use no memo" directive). **Executed** (builds). Not
+  checked in a browser by me; to be re-checked by the user.
+
+**Follow-up: nodes cannot be dragged (MAJOR, found in the user's browser check)**
+
+Code0 prompt used:
+- "Bug found in the browser check: nodes cannot be dragged. Clicking a node selects it (it
+  highlights), but press-and-drag on the node body does not move it, and no PATCH …/position request
+  is sent. Diagnose before changing anything: - is onNodesChange passed to ReactFlow, and does it
+  apply 'position' and 'dimensions' changes (only 'remove' should be dropped)? - are the nodes given to
+  ReactFlow the useNodesState state …? - does anything re-sync nodes from services while a drag is in
+  progress? - does any CSS rule or "nodrag" class on the node content block dragging? Tell me the
+  cause, apply the smallest fix, rebuild, and give me the steps to re-check. Console errors (if any):
+  <paste here>" (no console output was pasted).
+
+Diagnosis (from the code and React Flow 13.1.0's own types and source, not from a browser):
+- `onNodesChange` is passed (`handleNodesChange`), but it called `changes.filter(...)`. In v13
+  `OnNodesChange = (changes: NodeChangeset) => void` (`@xyflow/react/dist/index.d.ts:18`);
+  `NodeChangeset` is a class with `add`, `remove`, `getByType`, `toArray`, `applyTo` and an iterator,
+  and **no `filter`** (`@xyflow/system/dist/index.d.ts:1929–2070`). So every change event threw
+  `TypeError: changes.filter is not a function` before anything was applied: position changes never
+  reached the nodes, the node never moved, and `onNodeDragStop` saw an unchanged position, so no PATCH
+  was sent. **This is the cause.** It is a v12 → v13 API change; I wrote the handler to the v12 shape.
+- Nodes given to `ReactFlow` are the `useNodesState` state: yes.
+- Re-sync during a drag: no. Nodes are rebuilt from `services` only when `services` changes, i.e.
+  after a refetch; nothing refetches during a drag.
+- CSS / `nodrag`: no `nodrag` class anywhere; no `pointer-events` or `user-select` rule on nodes. The
+  only overlay (`.canvas-message`) has `pointer-events: none` and shows only for an empty graph.
+- Not explained without a browser: why the click still highlighted the node (v13 may track selection
+  and measured size outside the user's nodes array).
+
+Fix (`client/src/components/ArchitectureGraph.jsx`, `handleNodesChange` only): drop the changeset's
+`remove` changes with its own API (`for (const c of changes.getByType('remove')) changes.remove(c)`;
+`getByType` returns a fresh array and `remove` matches by reference, checked in
+`@xyflow/system/dist/index.js:3901–4020`), then pass the changeset to `onNodesChange`.
+- `npm --prefix client run build` → `✓ 116 modules transformed … dist/assets/index-BuMbLyFm.js
+  577.17 kB … ✓ built in 252ms`, same two warnings. **Executed** (builds). Not checked in a browser by
+  me; to be re-checked by the user.
+- Minor: the two build warnings above.
+- Minor (from Phase 1, deferred by user): npm audit moderate warnings in server dev dependencies
+  (client install reported 0 vulnerabilities).
+- Time: Phase 4 budget 4h. Active time was not measured; implementation and runs took place
+  15:46–15:55 (12 Dec, local) after planning and one plan revision.
+
+
+Verified by me: 12 Dec, browser checklist in Chrome (DevTools Network open) against Atlas after a fresh seed: / redirects to /login; wrong password and duplicate email show their messages; demo login shows "Signed in as demo@blastradius.dev"; six colour-coded nodes with six arrows laid out top-down; dragging sends one PATCH on drop and the position survives a reload; add, rename, criticality change and delete work; connecting Payments to a new service adds the edge; Database -> Web App shows the cycle error and no edge appears; Delete/Backspace does nothing; with the server stopped the banner says "Cannot reach the API"; logout clears the token; after a reseed, a reload sends me to /login.
+
+Changes I made to Code0's output: before approving, asked for an API base-URL fallback, a useServices hook (spec §3 hooks/ folder) and the signed-in email in the header; approved @xyflow/react 13 instead of 12 (spec amendment C11); split Code0's single auto-commit into five commits.

@@ -348,3 +348,8 @@ driver's handshake is rejected ("Missing required sub-document 'driver'"); the
 same code works in plain Node (DEVELOPMENT_LOG, Phase 1, runs D1/A/B1/B2).
 Backend dev packages: vitest replaces jest. Tests: vitest run, pool forks,
 fileParallelism false (the --runInBand equivalent). Overrides §2 and C2.
+
+## C11. React Flow version (12 Dec)
+@xyflow/react 13.x replaces v12 in C8. The APIs the editor uses (named ReactFlow
+import, dist/style.css, useNodesState, MarkerType, deleteKeyCode, onNodeDragStop,
+onConnect) are unchanged; confirmed by the client build and in the browser.
