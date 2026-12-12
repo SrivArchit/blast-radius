@@ -313,3 +313,155 @@ graph.js (server/src/utils/graph.js): drafted with Claude from SPEC C5, outside 
 Verified by me: 12 Dec, Postman against Atlas as the seeded demo user. Login returned 200; GET /api/services returned the six §7 services with the expected links, criticalities and top-down positions; blast radius on Database returned SEV1 with Auth Service and Payments at depth 1, API Gateway at depth 2 and Web App at depth 3 (total 5, critical 3); adding "Database dependsOn Web App" returned 400 CYCLE_DETECTED. Checked graph tests G1-G18 against C5 and the §7 fixtures.
 
 Changes I made to Code0's output: before approving the plan I added three requirements (blast-radius tests including another user's service -> 404; delete the service first, then $pull its id, recorded as a known limitation; seed positions laid out top-down); split Code0's single auto-commit "Service API" into seven commits; G1-G18: no expected values changed.
+
+---
+
+## 2026-12-12 — Phase 3: Phase 2 follow-ups, incidents, postmortem, analytics API, seed incidents (implemented and tested; awaiting user review)
+
+**Decision / task**
+- Phase 3 planned in Code0 (Plans & Tasks); revision 2 approved by the user and run with "Run all".
+  Branch: `code0/c-users-archit-srivastava-code0-plans-blast-radius-phase-3-i`. Plan copied to
+  `docs/code0-plans/phase-3.md`.
+- Three Phase 2 review follow-ups first:
+  1. Graph tests G19–G21 (dangling dependsOn id skipped; both functions terminate on data that
+     already has a cycle; `computeBlastRadius` throws on an unknown failedId). All three passed on
+     the first run; `server/src/utils/graph.js` was not edited.
+  2. Service name at most 60 characters (after trim), on POST and PUT (shared `nameRule`) and in
+     the Mongoose schema (`maxlength: 60`). Tests S35–S37.
+  3. Seed re-run deletes the demo user's postmortems (found through the user's incident ids, since
+     Postmortem has no owner field), incidents, services, then the user.
+- **Schema addition to SPEC §4, approved by the user (plan revision 2):** Incident has
+  `rootServiceCriticality` (required, immutable, set from the blast radius's `failed.criticality`).
+  The postmortem summary prints `Root service: <name> (<criticality>).` so the severity can be
+  explained from the summary (the impact snapshot holds impacted services only).
+- Defaults approved with the plan (SPEC silent): impactSnapshot excludes the root; responses
+  `{ incidents }` / `{ incident }` / `{ postmortem }`, POST incident and POST update 201; length limits
+  title 120, update 1000, postmortem summary/rootCause 5000, action item 300, at most 50 items;
+  PATCH status to the current status is a 200 no-op without a timeline entry; PATCH status
+  `resolved` is 400 (validation before state); deleting a service leaves `rootService` dangling
+  (§5); MTTR rounded to whole minutes; fragility over all incidents, ties A→Z; weeks zero-filled
+  from the first incident's week to the current week, `weekStart` as `YYYY-MM-DD` (UTC Monday).
+- Incident writes (update, status, resolve) are single conditional `findOneAndUpdate`s (filter
+  includes the allowed status), so a concurrent resolve cannot be followed by an update; when the
+  filter misses, a re-read decides 404 vs 409.
+- Every incident service function that writes takes an optional `now`; the seed and tests use it to
+  backdate. Controllers never pass it.
+- Small deviations from the plan text:
+  - Postmortem upsert: `incident` is not repeated in `$setOnInsert` (MongoDB copies it from the
+    equality filter on insert).
+  - PUT postmortem trims `summary` and `rootCause` (the plan only said isString + max length).
+  - `impactSnapshot` has no `required` (an empty snapshot is valid, e.g. Web App).
+  - The seed was also run once at the end of task 4 and once at the end of task 8 (not only in
+    task 9), to check each seed change against Atlas when it was made.
+
+**Files affected**
+- Modified: `server/src/models/Service.js`, `server/src/routes/serviceRoutes.js`, `server/src/app.js`
+  (mount `/api/incidents`, `/api/analytics`), `server/scripts/seed.js`,
+  `server/src/tests/graph.test.js` (+G19–G21), `server/src/tests/services.test.js` (+S35–S37),
+  `DEVELOPMENT_LOG.md`.
+- New: `server/src/models/Incident.js`, `server/src/models/Postmortem.js`,
+  `server/src/services/incidentService.js`, `server/src/services/postmortemService.js`,
+  `server/src/services/analyticsService.js`, `server/src/controllers/incidentController.js`,
+  `server/src/controllers/postmortemController.js`, `server/src/controllers/analyticsController.js`,
+  `server/src/routes/incidentRoutes.js`, `server/src/routes/analyticsRoutes.js`,
+  `server/src/tests/helpers/demo.js`, `server/src/tests/incidentModel.test.js` (M1–M6),
+  `server/src/tests/incidents.test.js` (I1–I15), `server/src/tests/postmortem.test.js` (P1–P10),
+  `server/src/tests/analytics.test.js` (A1–A8), `docs/code0-plans/phase-3.md`.
+- User's file, not touched: `server/src/utils/graph.js`.
+- Packages: none added.
+
+**Code0 prompts used**
+- "Read docs/SPEC.md (Parts A, B, C; Part C wins on conflicts) and DEVELOPMENT_LOG.md. Tell me which
+  phase we are in. Phase 3 per C1, C6 and C7: incidents, postmortem and analytics API, plus incidents
+  in the seed. Plan first and wait for my approval; list every file and test case. Split the plan
+  into tasks that each match one commit … Start with three Phase 2 follow-ups from review … Then
+  Phase 3 … After implementing: run the tests and show the real output, run the seed twice against
+  Atlas and show its output, update DEVELOPMENT_LOG.md, give the Part B report with exact git add
+  lists per commit, then stop."
+- "One change before I approve: Add rootServiceCriticality to Incident (required, immutable, set from
+  failed.criticality at creation) and include it in toPublicIncident. Use it in the postmortem
+  summary as "Root service: <name> (<criticality>)." … Update I1, M2/M4 and P1 for the new field.
+  Keep every other default as proposed. Resubmit and I'll approve."
+- "Run all" on the approved plan (Code0 panel).
+
+**Tests run and actual results** (all `npm --prefix server …`, Vitest 5.1.2, mongodb-memory-server)
+- `test -- src/tests/graph.test.js` → `Test Files 1 passed (1)  Tests 21 passed (21)`. **Tested**
+  (G19–G21 expected values for the user to verify).
+- `test -- src/tests/services.test.js` → `Test Files 1 passed (1)  Tests 37 passed (37)`. **Tested.**
+- `test -- src/tests/incidentModel.test.js` → `Test Files 1 passed (1)  Tests 6 passed (6)`.
+  **Tested** (M3: an in-place edit of a snapshot element is ignored on save; M4: `$set` on the six
+  immutable fields is stripped).
+- `test -- src/tests/incidents.test.js`, run 1 → `Tests 1 failed | 14 passed (15)`. I6 failed
+  because the test compared the service's return value (Date objects) with the API's JSON (ISO
+  strings) — a bug in the test, not the code. Fixed by comparing with the JSON form. Run 2 →
+  `Test Files 1 passed (1)  Tests 15 passed (15)`. **Tested.**
+- `test -- src/tests/postmortem.test.js` → `Test Files 1 passed (1)  Tests 10 passed (10)`. **Tested.**
+- `test -- src/tests/analytics.test.js` → `Test Files 1 passed (1)  Tests 8 passed (8)`. **Tested.**
+- `test` (full suite, final) →
+  ```
+  Test Files  9 passed (9)
+       Tests  122 passed (122)
+  Duration  29.58s
+  ```
+  **Tested.**
+
+**Seed against Atlas** (`npm --prefix server run seed`)
+- After task 4 (cleanup only, no incidents seeded yet):
+  ```
+  [seed] Connected (host: ac-pq7g4q7-shard-00-02.dypccf0.mongodb.net)
+  [seed] Removed the previous demo user, 6 service(s), 0 incident(s) and 0 postmortem(s)
+  [seed] Created 6 services and 6 dependencies
+  [seed] Demo login: demo@blastradius.dev / demo12345
+  ```
+- After task 8:
+  ```
+  [seed] Connected (host: ac-pq7g4q7-shard-00-00.dypccf0.mongodb.net)
+  [seed] Removed the previous demo user, 6 service(s), 0 incident(s) and 0 postmortem(s)
+  [seed] Created 6 services and 6 dependencies
+  [seed] Created 5 incidents (4 resolved, 1 open)
+  [seed] Demo login: demo@blastradius.dev / demo12345
+  ```
+- Task 9, run 1:
+  ```
+  [seed] Connected (host: ac-pq7g4q7-shard-00-01.dypccf0.mongodb.net)
+  [seed] Removed the previous demo user, 6 service(s), 5 incident(s) and 0 postmortem(s)
+  [seed] Created 6 services and 6 dependencies
+  [seed] Created 5 incidents (4 resolved, 1 open)
+  [seed] Demo login: demo@blastradius.dev / demo12345
+  ```
+- Task 9, run 2 (idempotency): same output as run 1 (host `…shard-00-00…`), again removing 6
+  services and 5 incidents.
+- **Executed** against Atlas. Not exercised against Atlas: deleting a non-zero number of
+  postmortems (no postmortem existed on Atlas, since none is seeded and no API call was made).
+  I did not inspect the documents in Atlas and did not call the API against Atlas (no running
+  server in this session), so nothing in this phase is "Verified end to end" (there is no client yet).
+  Expected by hand on a fresh seed: analytics mttrMinutes 55, mostFragileService Database (2),
+  totals open 1 / investigating 0 / resolved 4.
+
+**Git note**
+- Despite one task per commit in the plan, Code0 created a single commit `e364a2c`
+  "feat(server): analytics summary" (11:45:05, trailer "code0 work 6b1ce133…, task 52dd8193")
+  containing all 21 code and test files of tasks 1–8. I did not run git commit. This log entry and
+  `docs/code0-plans/phase-3.md` are not in it (uncommitted).
+- To get one commit per unit: `git reset 2f9f70d` (keeps every change in the working tree), then the
+  per-commit `git add` lists in the phase report. Three files span two commits
+  (`server/scripts/seed.js`, `server/src/app.js`, `server/src/routes/incidentRoutes.js`) and need
+  `git add -p`.
+
+**Known limitations (for the README)**
+- Fragility groups by `rootServiceName`, so incidents before and after a rename count separately (C9).
+- An incident's `rootService` keeps the id of a deleted service (dangling); display uses
+  `rootServiceName` only.
+- Mongoose `immutable` stops `save()` and `findOneAndUpdate`/`updateOne`; it does not stop writes
+  through the raw MongoDB driver or `overwriteImmutable` (nothing in the app uses either).
+- Analytics weeks are UTC Mondays (C9); no pagination on GET /api/incidents (C9).
+
+**Remaining issues**
+- None of class blocker, critical or major found.
+- Minor (from Phase 1, deferred by user): npm audit moderate warnings in dev dependencies.
+- Time: Phase 3 budget 3h. Active time was not measured; implementation and runs took place
+  11:37–11:46 (12 Dec, local) after planning and one plan revision.
+
+Verified by me: 12 Dec, Postman against Atlas as the demo user after a fresh seed. GET /api/analytics/summary returned mttrMinutes 55, most fragile Database (2), totals 1 open / 0 investigating / 4 resolved; GET /api/incidents returned 5 incidents, newest first; GET postmortem on a resolved Database incident twice returned the same id, with "Root service: Database (critical)" in the summary; POST update on a resolved incident returned 409 INVALID_STATE; re-running the seed removed 1 postmortem. Checked G19-G21 expected values by hand.
+
+Changes I made to Code0's output: before approving, added rootServiceCriticality to Incident (immutable) and to the postmortem summary so every severity can be explained; split Code0's single auto-commit into six commits; G19-G21: no expected values changed.
