@@ -208,6 +208,6 @@ Code0 prompt used:
 - RESOLVED (Minor): stray `server/server/` from my misdirected uninstall — deleted by the user,
   together with `server/diag/`.
 
-Verified by me: __________
+Verified by me: 12 Dec, Postman against Atlas. Register returned 201 with the email lowercased; GET /api/auth/me with the token returned 200; an empty-body register returned 400 VALIDATION_ERROR with email and password details. In Atlas the users document has a lowercase email, a passwordHash starting with $2, and no password field.
 
-Changes I made to Code0's output: ______
+Changes I made to Code0's output: declined running on Node 20 and upgraded to Node 26 (nvm); declined pinning MongoDB 8.0 and asked for Atlas-first and outside-Jest diagnostics instead; approved the switch from Jest to Vitest only after a bare Jest test reproduced the failure; had tests 18-19 moved to their own file with no database; regrouped the suggested commits so server.js lands with app.js; fixed server/.env myself (placeholder host, then a reset database-user password; the "bad auth" failures were the password, not a stale environment variable).
