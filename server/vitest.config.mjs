@@ -10,7 +10,8 @@ export default defineConfig({
     fileParallelism: false, // one file at a time, like jest --runInBand
     setupFiles: ['src/tests/setupEnv.js'],
     include: ['src/tests/**/*.test.js'],
-    testTimeout: 60000,
-    hookTimeout: 60000,
+    testTimeout: 15000,
+    // Long: on a fresh machine the first beforeAll downloads the mongod binary (~880 MB).
+    hookTimeout: 300000,
   },
 });
