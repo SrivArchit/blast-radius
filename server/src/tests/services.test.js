@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const app = require('../app');
 const User = require('../models/User');
 const Service = require('../models/Service');
+const serviceService = require('../services/serviceService');
 const db = require('./helpers/db');
 const expectError = require('./helpers/expectError');
 
@@ -476,5 +477,46 @@ describe('GET /api/services/:id/blast-radius', () => {
   test("S34. another user's service -> 404 NOT_FOUND", async () => {
     const ids = await buildDemo(bob);
     expectError(await alice.blast(ids.db), 404, 'NOT_FOUND');
+  });
+});
+
+describe('service name length (max 60, counted after trim)', () => {
+  const sixty = 'n'.repeat(60);
+  const sixtyOne = 'n'.repeat(61);
+
+  test('S35. POST: 60 chars -> 201; 61 chars -> 400 on name; padded 60 chars -> 201', async () => {
+    expect((await alice.create({ name: sixty, criticality: 'low' })).status).toBe(201);
+
+    const tooLong = await alice.create({ name: sixtyOne, criticality: 'low' });
+    expectError(tooLong, 400, 'VALIDATION_ERROR');
+    expect(detailFields(tooLong)).toEqual(['name']);
+    expect(await Service.countDocuments({ name: sixtyOne })).toBe(0);
+
+    const padded = await alice.create({ name: `  ${'p'.repeat(60)}  `, criticality: 'low' });
+    expect(padded.status).toBe(201);
+    expect(padded.body.service.name).toBe('p'.repeat(60));
+  });
+
+  test('S36. PUT: 61 chars -> 400 on name, stored name unchanged; 60 chars -> 200', async () => {
+    const id = await make(alice, 'API');
+
+    const tooLong = await alice.update(id, { name: sixtyOne });
+    expectError(tooLong, 400, 'VALIDATION_ERROR');
+    expect(detailFields(tooLong)).toEqual(['name']);
+    expect((await Service.findById(id).lean()).name).toBe('API');
+
+    const ok = await alice.update(id, { name: sixty });
+    expect(ok.status).toBe(200);
+    expect(ok.body.service.name).toBe(sixty);
+  });
+
+  test('S37. the schema also rejects 61 chars (service layer, no route)', async () => {
+    const err = await serviceService
+      .createService(alice.userId, { name: sixtyOne, criticality: 'low' })
+      .catch((e) => e);
+
+    expect(err).toBeInstanceOf(mongoose.Error.ValidationError);
+    expect(Object.keys(err.errors)).toEqual(['name']);
+    expect(await Service.countDocuments()).toBe(0);
   });
 });

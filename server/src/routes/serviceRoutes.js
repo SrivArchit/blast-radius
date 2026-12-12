@@ -2,7 +2,7 @@ const express = require('express');
 const { body, param } = require('express-validator');
 const validate = require('../middleware/validate');
 const requireAuth = require('../middleware/requireAuth');
-const { CRITICALITIES } = require('../models/Service');
+const { CRITICALITIES, NAME_MAX_LENGTH } = require('../models/Service');
 const AppError = require('../utils/AppError');
 const serviceController = require('../controllers/serviceController');
 
@@ -22,7 +22,11 @@ const nameRule = () =>
     .bail()
     .trim()
     .notEmpty()
-    .withMessage('Name is required');
+    .withMessage('Name is required')
+    .bail()
+    // Counted after trim; shared by POST and PUT.
+    .isLength({ max: NAME_MAX_LENGTH })
+    .withMessage(`Name must be at most ${NAME_MAX_LENGTH} characters`);
 
 const criticalityRule = () =>
   body('criticality')
