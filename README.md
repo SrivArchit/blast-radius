@@ -6,7 +6,7 @@
 
 An incident-impact and postmortem tool for DevOps teams, built with MongoDB, Express, React and Node.js.
 
-Demo video: VIDEO_LINK_HERE
+Demo video: https://www.loom.com/share/62bbb059578d4ab9ba1f104f990fb4e8
 
 ---
 

@@ -935,7 +935,6 @@ Changes I made to Code0's output: before approving, moved all new routes into th
 Developer's note: across Phases 1-6 I also used Claude (chat, outside Code0) to plan each phase, draft and review my Code0 prompts, review each pushed branch, draft graph.js (Phase 2) and help word parts of this log. Code0 did the implementation for Phases 1-5; Claude Code did Phase 6 after the Code0 allowance ran out.
 
 
-Verified by me: __________
+Verified by me: 13 Dec, in the browser while recording the demo video: the restyled pages, the two-column incident page with badges, the legend colours, and the full workflow from simulation to analytics.
 
-
-Changes I made to Claude Code's output: __________
+Changes I made to Claude Code's output: before approving, added test P11, kept page dates in local time, added the mongodb binary cache to CI, cut the limitations table to 8 rows with the rest as bullets, and asked for future work written plainly.
